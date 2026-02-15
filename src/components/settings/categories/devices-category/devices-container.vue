@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 
 import { useDevicesStore } from "@src/stores";
 
@@ -66,7 +66,7 @@ async function onConfirmDeviceConf(deviceConf: Device): Promise<void> {
 		return;
 	}
 
-	devicesStore.modifyDevice(deviceConf);
+	devicesStore.modifyDevice();
 
 	isDeviceConfOpen.value = false;
 	selectedDeviceId.value = "";
@@ -89,10 +89,14 @@ function onEditDevice(id: string): void {
 // #endregion
 
 // #region Lifecycles
-try {
-	await devicesStore.refreshDevices();
-} catch (error) {
-	console.error("An error occured while refreshing the devices.", error);
-}
+
+// Charge les devices au moment où le composant est monté.
+// On ne bloque pas le rendu : l'UI se mettra à jour automatiquement
+// lorsque le store aura terminé de récupérer les données.
+onMounted( () => {
+	 devicesStore.refreshDevices();
+});
+
+
 // #endregion
 </script>
