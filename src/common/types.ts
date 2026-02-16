@@ -7,7 +7,7 @@ interface Ink {
 interface Device {
 	id: string;
 	name: string;
-	inks?: Ink[];
+	inks?: Ink[]; //on garde la possibilité d'avoir des devices sans inks pour l'instant (dev)
 }
 
 export type { Device, Ink };
