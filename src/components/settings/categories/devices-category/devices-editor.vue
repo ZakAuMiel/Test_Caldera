@@ -25,6 +25,7 @@
 					</div>
 				</div>
 
+				<!-- Ink slot circles -->
 				<div class="ink-selector-row">
 					<div
 						v-for="(ink, index) in inkSlots"
@@ -32,9 +33,11 @@
 						class="ink-slot-circle"
 						:class="{filled : ink}"
 						:style="ink ? { backgroundColor: ink.color } : undefined"
+						@click="openInkMenu($event, index)"
 					/>
 				</div>
 
+				<!-- Ink slot labels -->
 				<div class="ink-selector-row">
 					<div
 						v-for="(ink, index) in inkSlots"
@@ -46,7 +49,23 @@
 				</div>
 			</div>
 
+			<div
+				v-if="menuOpen"
+				class="contextual-menu"
+				:style="{ position: 'fixed', left: menuX + 'px', top: menuY + 'px' }"
+				>
+				<div
+					v-for="ink in SELECTABLE_INKS"
+					:key="ink.name"
+					class="contextual-menu-item"
+					@click="onSelectInk(ink)"
+				>
+					{{ ink.name }}
+				</div>
+			</div>
 
+
+			<!-- Ink selection menu -->
 			<div class="d-flex justify-content-end gap-2">
 				<button
 					class="button button-outline-primary"
@@ -115,6 +134,19 @@ const DEFAULT_DEVICE_VALUES = Object.freeze({
 const deviceEditorId = ref<string>("");
 const deviceEditorName = ref<string>("");
 
+// #region Ink selector menu state
+/**
+ * Menu contextuel pour sélectionner une encre pour un slot donné.
+ * - menuOpen: affiche/masque le menu
+ * - menuX/menuY: position écran (px) au moment du clic
+ * - activeInkSlotIndex: index du slot (0..8) à modifier
+ */
+const menuOpen = ref(false);
+const menuX = ref(0);
+const menuY = ref(0);
+const activeInkSlotIndex = ref<number | null>(null);
+// #endregion
+
 /**
  * inkSlots représente l'état local des 9 emplacements d'encre
  * affichés dans l'éditeur.
@@ -129,6 +161,9 @@ const deviceEditorName = ref<string>("");
  * L'édition se fait en local, puis on envoie le résultat au moment du confirm.
  */
 const inkSlots = ref<Array<Ink | null>>(Array(INK_SLOT).fill(null));
+
+
+
 // #endregion
 
 // #region Functions
@@ -142,14 +177,13 @@ const inkSlots = ref<Array<Ink | null>>(Array(INK_SLOT).fill(null));
  *
  * Cela garantit que l'UI a TOUJOURS exactement 9 cases.
  */
-function toInkSlot(inks?: Ink[]): Array<Ink | null> {
-	const inkSlot = Array(INK_SLOT).fill(null);
+function toInkSlots(inks?: Ink[]): Array<Ink | null> {
 
-	const slot: Array<Ink | null> = [...(inks ?? [])];
-	while (slot.length < INK_SLOT) {
-		slot.push(null);
+	const slots: Array<Ink | null> = [...(inks ?? [])];
+	while (slots.length < INK_SLOT) {
+		slots.push(null);
 	}
-	return slot.slice(0, INK_SLOT);
+	return slots.slice(0, INK_SLOT);
 }
 
 /**
@@ -161,14 +195,39 @@ function toInkSlot(inks?: Ink[]): Array<Ink | null> {
  * Le Device final reste compatible avec :
  * inks?: Ink[]
  */
-function fromInkSlot(inkSlot: Array<Ink | null>): Ink[] {
+function fromInkSlots(inkSlot: Array<Ink | null>): Ink[] {
 	return inkSlot.filter((ink): ink is Ink => ink !== null);
 }
+
+// #region InkMenu
+ function openInkMenu(event: MouseEvent, slotIndex: number) {
+	activeInkSlotIndex.value = slotIndex;
+	menuX.value = event.clientX;
+	menuY.value = event.clientY;
+	menuOpen.value = true;
+}
+
+function closeInkMenu() {
+	menuOpen.value = false;
+	activeInkSlotIndex.value= null;
+}
+
+function onSelectInk(ink: Ink) {
+	if (activeInkSlotIndex.value === null) return;
+
+	inkSlots.value[activeInkSlotIndex.value] = ink;
+
+	closeInkMenu();
+}
+
+// #endregion
+
 
 function setDeviceEditorToDefaultValues() {
 	deviceEditorId.value = DEFAULT_DEVICE_VALUES.id;
 	deviceEditorName.value = DEFAULT_DEVICE_VALUES.name;
 	inkSlots.value = Array(INK_SLOT).fill(null);
+	closeInkMenu();
 }
 
 function onCancelDeviceConf(): void {
@@ -177,19 +236,19 @@ function onCancelDeviceConf(): void {
 	emit("cancel");
 }
 
+/**
+ * On envoie au parent :
+ * - id
+ * - name
+ * - inks (sans les slots vides)
+ *
+ * La logique métier des 9 slots reste locale à l'éditeur.
+ */
 function onConfirmDeviceConf(): void {
 	emit("confirm", {
 		id: deviceEditorId.value,
 		name: deviceEditorName.value,
-	/**
-	 * On envoie au parent :
-	 * - id
-	 * - name
-	 * - inks (sans les slots vides)
-	 *
-	 * La logique métier des 9 slots reste locale à l'éditeur.
-	 */
-		inks: fromInkSlot(inkSlots.value),
+		inks: fromInkSlots(inkSlots.value),
 	});
 }
 // #endregion
@@ -198,12 +257,16 @@ function onConfirmDeviceConf(): void {
 watch(
 	() => props.device,
 	() => {
+		
+		// Ferme le menu si on change de device
+		closeInkMenu();
+
 		if (props.device) {
 			deviceEditorId.value = props.device.id;
 			deviceEditorName.value = props.device.name;
 			// On transforme les inks du device en 9 slots fixes
 			// pour correspondre à l'UI du Ink Selector.
-			inkSlots.value = toInkSlot(props.device.inks);
+			inkSlots.value = toInkSlots(props.device.inks);
 		} else {
 			setDeviceEditorToDefaultValues();
 		}
