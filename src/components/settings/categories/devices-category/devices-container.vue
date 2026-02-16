@@ -73,13 +73,10 @@ async function onConfirmDeviceConf(deviceConf: Device): Promise<void> {
 }
 
 async function onDeleteDevices(): Promise<void> {
-	try {
-		devicesStore.removeDevices(checkedDevicesIds.value);
-	} catch (error) {
-		console.error("An error occured while deleting the device(s).", error);
-	} finally {
-		checkedDevicesIds.value = [];
-	}
+
+	// On supprime d'abord les devices côté backend, et si la suppression réussit, on met à jour le store pour supprimer les devices côté frontend.
+	await devicesStore.removeDevices(checkedDevicesIds.value);
+	checkedDevicesIds.value = [];
 }
 
 function onEditDevice(id: string): void {

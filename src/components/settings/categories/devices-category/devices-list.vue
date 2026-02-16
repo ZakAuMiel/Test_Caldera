@@ -102,7 +102,7 @@ function onMouseoverDeviceItem(id: string): void {
 }
 
 function onSelectDeviceItem(id: string): void {
-	props.selectedDeviceId = id;
+	emit("update:selected-device-id", id);
 }
 // #endregion
 </script>
