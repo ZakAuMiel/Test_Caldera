@@ -3,7 +3,10 @@
 		<h1>Device configuration</h1>
 
 		<div class="d-flex flex-column gap-3">
-			<!-- Name configuration -->
+
+			<!-- ===================== -->
+			<!-- Device name section  -->
+			<!-- ===================== -->
 			<div class="d-flex flex-column gap-2">
 				<label id="device-name"> Name </label>
 				<input
@@ -13,8 +16,12 @@
 				/>
 			</div>
 
-			<!-- Ink configuration --><!-- Ink slots -->
+			<!-- ===================== -->
+			<!-- Ink selector section  -->
+			<!-- ===================== -->
 			<div class="ink-selector">
+
+				<!-- Ligne 1 : numéros des slots -->
 				<div class="ink-selector-row">
 					<div
 						v-for="(_, index) in inkSlots"
@@ -25,19 +32,19 @@
 					</div>
 				</div>
 
-				<!-- Ink slot circles -->
+				<!-- Ligne 2 : cercles colorés -->
 				<div class="ink-selector-row">
 					<div
 						v-for="(ink, index) in inkSlots"
 						:key="'slot-circle-' + index"
 						class="ink-slot-circle"
-						:class="{filled : ink}"
+						:class="{ filled: ink }"
 						:style="ink ? { backgroundColor: ink.color } : undefined"
 						@click="openInkMenu($event, index)"
 					/>
 				</div>
 
-				<!-- Ink slot labels -->
+				<!-- Ligne 3 : abréviations (C, M, Y, K...) -->
 				<div class="ink-selector-row">
 					<div
 						v-for="(ink, index) in inkSlots"
@@ -49,11 +56,14 @@
 				</div>
 			</div>
 
+			<!-- ===================== -->
+			<!-- Contextual ink menu  -->
+			<!-- ===================== -->
 			<div
 				v-if="menuOpen"
 				class="contextual-menu"
 				:style="{ position: 'fixed', left: menuX + 'px', top: menuY + 'px' }"
-				>
+			>
 				<div
 					v-for="ink in SELECTABLE_INKS"
 					:key="ink.name"
@@ -64,8 +74,17 @@
 				</div>
 			</div>
 
+			<!-- ===================== -->
+			<!-- Validation message   -->
+			 <p v-if="isCreating && !canConfirm" class="text-danger">
+				CMYK est obligatoire (Cyan, Magenta, Yellow, Black).
+			</p>
 
-			<!-- Ink selection menu -->
+
+
+			<!-- ===================== -->
+			<!-- Action buttons       -->
+			<!-- ===================== -->
 			<div class="d-flex justify-content-end gap-2">
 				<button
 					class="button button-outline-primary"
@@ -75,26 +94,38 @@
 				</button>
 				<button
 					class="button button-primary"
+					:disabled="!canConfirm"
 					@click="onConfirmDeviceConf"
 				>
 					Confirm
 				</button>
 			</div>
+
 		</div>
 	</div>
 </template>
 
-<script setup lang="ts">
-import { ref, watch } from "vue";
 
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
 import type { Device, Ink } from "@src/common/types";
 
+/**
+ * Props :
+ * Le composant reçoit soit un Device existant,
+ * soit null (mode création).
+ */
 interface Props {
 	device: Device | null;
 }
 
 const props = defineProps<Props>();
 
+/**
+ * Emits :
+ * - cancel : fermeture sans sauvegarde
+ * - confirm : renvoie le device configuré au parent
+ */
 type Emits = {
 	cancel;
 	confirm: [savedDevice: Device];
@@ -102,11 +133,22 @@ type Emits = {
 
 const emit = defineEmits<Emits>();
 
-// #region DO NOT EDIT
-// By default, ink slot value must be 9.
+// =====================================================
+// CONSTANTES (DO NOT EDIT)
+// =====================================================
+
+/**
+ * Nombre fixe de slots d'encre.
+ * Contrainte métier imposée par la spec.
+ */
 const INK_SLOT = 9;
 
-// Inks available for your device ink set.
+const REQUIRED = ["C", "M", "Y", "K"] as const;
+
+/**
+ * Liste des encres sélectionnables.
+ * Sert de source pour le menu contextuel.
+ */
 const SELECTABLE_INKS: Readonly<Ink[]> = [
 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
@@ -117,68 +159,88 @@ const SELECTABLE_INKS: Readonly<Ink[]> = [
 	{ name: "Light Magenta", color: "rgb(255, 127, 255)", shortName: "m" },
 	{ name: "Light Yellow", color: "rgb(255, 255, 127)", shortName: "y" },
 ];
-// #endregion
 
-// #region Data
+// =====================================================
+// ÉTAT LOCAL
+// =====================================================
+
+/**
+ * Encre vide utilisée pour garantir
+ * toujours 9 éléments côté backend.
+ */
 const DEFAULT_EMPTY_INK = Object.freeze({
 	name: "-",
 	color: "",
 	shortName: "-",
 });
-const DEFAULT_DEVICE_VALUES = Object.freeze({
-	id: "",
-	name: "",
-	inks: Array(INK_SLOT).fill(DEFAULT_EMPTY_INK),
-});
 
 const deviceEditorId = ref<string>("");
 const deviceEditorName = ref<string>("");
 
-// #region Ink selector menu state
 /**
- * Menu contextuel pour sélectionner une encre pour un slot donné.
- * - menuOpen: affiche/masque le menu
- * - menuX/menuY: position écran (px) au moment du clic
- * - activeInkSlotIndex: index du slot (0..8) à modifier
+ * Message d'erreur UX (validation CMYK en création).
+ */
+const errorMessage = ref<string | null>(null);
+
+/**
+ * État du menu contextuel.
  */
 const menuOpen = ref(false);
 const menuX = ref(0);
 const menuY = ref(0);
 const activeInkSlotIndex = ref<number | null>(null);
-// #endregion
 
 /**
- * inkSlots représente l'état local des 9 emplacements d'encre
- * affichés dans l'éditeur.
+ * État local des 9 slots.
+ * Chaque slot peut être :
+ * - Ink (rempli)
+ * - null (vide)
  *
- * On utilise un tableau de longueur fixe (INK_SLOT = 9).
- * Chaque case peut contenir :
- *   - un objet Ink (slot rempli)
- *   - null (slot vide)
- *
- * Important :
- * On ne modifie PAS directement props.device.
- * L'édition se fait en local, puis on envoie le résultat au moment du confirm.
+ * On ne modifie jamais directement props.device.
  */
 const inkSlots = ref<Array<Ink | null>>(Array(INK_SLOT).fill(null));
 
+// =====================================================
+// CONVERSIONS (logique métier locale)
+// =====================================================
 
+/// Vérifie la présence de CMYK dans un tableau d'inks.
+function hasCMYK(inks: Ink[]): boolean {
+	const inkShortNames = inks.map((ink) => ink.shortName);
+	return REQUIRED.every((required) => inkShortNames.includes(required));
+}
 
-// #endregion
-
-// #region Functions
 /**
- * Transforme le tableau d'inks provenant du device
- * en un tableau de 9 slots utilisables par l'UI.
- *
- * - Si inks est undefined → on part d'un tableau vide.
- * - On complète avec null jusqu'à atteindre 9 éléments.
- * - On coupe si jamais il y en a plus de 9.
- *
- * Cela garantit que l'UI a TOUJOURS exactement 9 cases.
+ * Trouve une encre dans SELECTABLE_INKS à partir de son shortName.
+ * (Utile pour pré-remplir les 4 premiers slots en création.)
+ */
+function findInk(shortName: string): Ink {
+	const ink = SELECTABLE_INKS.find((i) => i.shortName === shortName);
+	if (!ink) throw new Error(`Ink not found: ${shortName}`);
+	return ink;
+}
+
+
+/**
+ * Génère les 9 slots par défaut pour un nouveau device.
+ * Les 4 premiers sont pré-remplis avec CMYK, les autres sont vides.
+ */
+function getDefaultNewDeviceSlots(): Array<Ink | null> {
+	const slots: Array<Ink | null> = Array(INK_SLOT).fill(null);
+	slots[0] = findInk("C");
+	slots[1] = findInk("M");
+	slots[2] = findInk("Y");
+	slots[3] = findInk("K");
+	return slots;
+}
+
+
+
+/**
+ * Convertit un tableau d'inks backend
+ * en 9 slots UI.
  */
 function toInkSlots(inks?: Ink[]): Array<Ink | null> {
-
 	const slots: Array<Ink | null> = [...(inks ?? [])];
 	while (slots.length < INK_SLOT) {
 		slots.push(null);
@@ -187,28 +249,44 @@ function toInkSlots(inks?: Ink[]): Array<Ink | null> {
 }
 
 /**
- * Convertit les 9 slots de l'éditeur en tableau d'inks propre
- * avant envoi au parent.
- *
- * On supprime simplement les slots vides (null).
- *
- * Le Device final reste compatible avec :
- * inks?: Ink[]
+ * Convertit les slots UI en tableau backend (longueur 9).
+ * Les null deviennent DEFAULT_EMPTY_INK.
  */
-function fromInkSlots(inkSlot: Array<Ink | null>): Ink[] {
-	return inkSlot.filter((ink): ink is Ink => ink !== null);
+function toDeviceInks(slots: Array<Ink | null>): Ink[] {
+	return slots.map((ink) => ink ?? (DEFAULT_EMPTY_INK as Ink));
 }
 
-// #region InkMenu
- function openInkMenu(event: MouseEvent, slotIndex: number) {
+// =====================================================
+// VALIDATION UI (CMYK obligatoire en création)
+// =====================================================
 
-	// Alt + click : on vide le slot au lieu d'ouvrir le menu
+const isCreating = computed(() => props.device === null);
+
+const filledInks = computed<Ink[]>(() =>
+	inkSlots.value.filter((ink): ink is Ink => ink !== null),
+);
+
+const canConfirm = computed(() => {
+	// Demandé : CMYK obligatoire uniquement à la création.
+	if (!isCreating.value) return true;
+	return hasCMYK(filledInks.value);
+});
+
+// =====================================================
+// LOGIQUE MENU
+// =====================================================
+
+function openInkMenu(event: MouseEvent, slotIndex: number) {
+	// Reset d'erreur dès qu'on interagit avec les encres
+	errorMessage.value = null;
+
+	// Alt + click : vide le slot
 	if (event.altKey) {
 		inkSlots.value[slotIndex] = null;
 		closeInkMenu();
 		return;
 	}
-	
+
 	activeInkSlotIndex.value = slotIndex;
 	menuX.value = event.clientX;
 	menuY.value = event.clientY;
@@ -217,69 +295,84 @@ function fromInkSlots(inkSlot: Array<Ink | null>): Ink[] {
 
 function closeInkMenu() {
 	menuOpen.value = false;
-	activeInkSlotIndex.value= null;
+	activeInkSlotIndex.value = null;
 }
 
 function onSelectInk(ink: Ink) {
+	// Reset d'erreur dès qu'on sélectionne une encre
+	errorMessage.value = null;
+
 	if (activeInkSlotIndex.value === null) return;
 
 	inkSlots.value[activeInkSlotIndex.value] = ink;
-
 	closeInkMenu();
 }
 
-// #endregion
-
+// =====================================================
+// ACTIONS PRINCIPALES
+// =====================================================
 
 function setDeviceEditorToDefaultValues() {
-	deviceEditorId.value = DEFAULT_DEVICE_VALUES.id;
-	deviceEditorName.value = DEFAULT_DEVICE_VALUES.name;
-	inkSlots.value = Array(INK_SLOT).fill(null);
+	deviceEditorId.value = "";
+	deviceEditorName.value = "";
+	inkSlots.value = getDefaultNewDeviceSlots();
+	errorMessage.value = null;
 	closeInkMenu();
 }
 
 function onCancelDeviceConf(): void {
 	setDeviceEditorToDefaultValues();
-
 	emit("cancel");
 }
 
 /**
- * On envoie au parent :
- * - id
- * - name
- * - inks (sans les slots vides)
+ * Envoie toujours 9 inks au backend
+ * pour respecter checkDeviceValidity.
  *
- * La logique métier des 9 slots reste locale à l'éditeur.
+ * CMYK obligatoire uniquement en création :
+ * - bouton Confirm désactivé si invalide
+ * - garde-fou au click (message d'erreur)
  */
 function onConfirmDeviceConf(): void {
+	errorMessage.value = null;
+
+	if (isCreating.value && !hasCMYK(filledInks.value)) {
+		errorMessage.value = "CMYK est obligatoire (Cyan, Magenta, Yellow, Black).";
+		return;
+	}
+
 	emit("confirm", {
 		id: deviceEditorId.value,
-		name: deviceEditorName.value,
-		inks: fromInkSlots(inkSlots.value),
+		name: deviceEditorName.value ?? "", // on autorise un nom vide, le store gère la validation
+		inks: toDeviceInks(inkSlots.value),
 	});
 }
-// #endregion
 
-// #region Watchers
+// =====================================================
+// SYNCHRONISATION AVEC PROPS
+// =====================================================
+
+/**
+ * Quand le device change :
+ * - ferme le menu
+ * - hydrate les champs
+ * - convertit les inks backend en slots UI
+ */
 watch(
 	() => props.device,
 	() => {
-
-		// Ferme le menu si on change de device
 		closeInkMenu();
+		errorMessage.value = null;
 
 		if (props.device) {
 			deviceEditorId.value = props.device.id;
 			deviceEditorName.value = props.device.name;
-			// On transforme les inks du device en 9 slots fixes
-			// pour correspondre à l'UI du Ink Selector.
 			inkSlots.value = toInkSlots(props.device.inks);
 		} else {
 			setDeviceEditorToDefaultValues();
 		}
 	},
-	{ deep: true, immediate: true },
+	{ immediate: true },
 );
-// #endregion
 </script>
+

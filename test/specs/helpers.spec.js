@@ -10,7 +10,7 @@ describe("Given the helper is open", () => {
 				inks: [
 					{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
 					{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
-					{ name: "-", color: "", shortName: "-" },
+					{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
 					{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
 					{ name: "-", color: "", shortName: "-" },
 					{ name: "-", color: "", shortName: "-" },

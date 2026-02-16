@@ -23,28 +23,42 @@
 			>
 				<input
 					type="checkbox"
-					:value="checkedDevicesIds.includes(device.id)"
+					:checked="checkedDevicesIds.includes(device.id)"
 					@change="onCheckDeviceItem(device.id)"
 				/>
 
 				<div
 					class="item"
-					:class="{ selected: selectedDeviceId === device.id }"
+					:class="{
+						selected: selectedDeviceId === device.id,
+						invalid: isDeviceInvalid(device),
+					}"
 					@click="onSelectDeviceItem(device.id)"
 					@mouseenter="onMouseoverDeviceItem(device.id)"
 					@mouseleave="onMouseoverDeviceItem('')"
 				>
 					{{ device.name }}
+
+					<!-- Alerte par device : indique un device existant qui ne respecte pas la règle métier (CMYK) -->
+					<span
+						v-if="isDeviceInvalid(device)"
+						class="warning-icon"
+						title="Invalid inks (CMYK required)"
+					>
+						⚠
+					</span>
 				</div>
 			</div>
 		</div>
 	</div>
 </template>
 
+
 <script setup lang="ts">
 import clone from "lodash.clonedeep";
 import { ref } from "vue";
 
+import { checkDeviceValidity } from "@src/helpers";
 import { useDevicesStore } from "@src/stores";
 
 import deviceDelete from "@src/assets/icons/device-delete.svg";
@@ -68,15 +82,40 @@ type Emits = {
 
 const emit = defineEmits<Emits>();
 
-// #region Composables
+// =====================================================
+// STORE
+// =====================================================
+
+/**
+ * Store contenant la liste des devices.
+ */
 const devicesStore = useDevicesStore();
-// #endregion
 
-// #region Data
+// =====================================================
+// VALIDATION PAR DEVICE
+// =====================================================
+
+/**
+ * Détermine si un device est invalide selon la règle métier
+ * (ex: CMYK obligatoire).
+ *
+ * On réutilise checkDeviceValidity afin d'éviter toute duplication
+ * de logique métier côté UI.
+ */
+function isDeviceInvalid(device: any): boolean {
+	return typeof checkDeviceValidity(device) === "string";
+}
+
+// =====================================================
+// UI STATE
+// =====================================================
+
 const highlightedDeviceId = ref<string>("");
-// #endregion
 
-// #region Functions
+// =====================================================
+// EVENTS
+// =====================================================
+
 function onAddDevice(): void {
 	emit("add-device");
 }
@@ -104,5 +143,4 @@ function onMouseoverDeviceItem(id: string): void {
 function onSelectDeviceItem(id: string): void {
 	emit("update:selected-device-id", id);
 }
-// #endregion
 </script>

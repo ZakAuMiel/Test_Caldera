@@ -52,6 +52,18 @@
 	border: 1px solid #000;
 }
 
+/* invalid Device warning */
+.invalid {
+	border-left: 3px solid #ff9800;
+	background-color: rgba(255, 152, 0, 0.1);
+}
+
+.warning-icon {
+	margin-left: 6px;
+	color: #ff9800;
+	font-size: 0.9rem;
+}
+
 // Text
 h1 {
 	font-size: 0.8rem !important;

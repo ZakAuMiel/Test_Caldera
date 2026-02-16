@@ -1,5 +1,5 @@
 import { checkDeviceValidity, generateDeviceId } from "@src/helpers";
-import type { Device } from "@src/common/types";
+import type { Device, NewDevice } from "@src/common/types";
 
 // #region DO NOT EDIT.
 let DEVICES_API: Device[] = [
@@ -7,65 +7,65 @@ let DEVICES_API: Device[] = [
 		id: generateDeviceId(),
 		name: "Device 1 - CMYK",
 		// TODO: Must be uncommented when the ink selector feature will be done.
-		// inks: [
-		// 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
-		// 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
-		// 	{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
-		// 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// ],
+		 inks: [
+		 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
+		 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
+		 	{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
+		 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 ],
 	},
 	{
 		id: generateDeviceId(),
 		name: "Device 2 - CMYKW",
 		// TODO: Must be uncommented when the ink selector feature will be done.
-		// inks: [
-		// 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
-		// 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
-		// 	{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
-		// 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
-		// 	{ name: "White", color: "rgb(255, 255, 255)", shortName: "W" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// ],
+		 inks: [
+		 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
+		 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
+		 	{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
+		 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
+		 	{ name: "White", color: "rgb(255, 255, 255)", shortName: "W" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 ],
 	},
 	{
 		id: generateDeviceId(),
 		name: "Device 3 - cmyK",
 		// TODO: Must be uncommented when the ink selector feature will be done.
-		// inks: [
-		// 	{ name: "LightCyan", color: "rgb(127, 255, 255)", shortName: "c" },
-		// 	{ name: "LightMagenta", color: "rgb(255, 127, 255)", shortName: "m" },
-		// 	{ name: "LightYellow", color: "rgb(255, 255, 127)", shortName: "y" },
-		// 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// ],
+		 inks: [
+		 	{ name: "LightCyan", color: "rgb(127, 255, 255)", shortName: "c" },
+		 	{ name: "LightMagenta", color: "rgb(255, 127, 255)", shortName: "m" },
+		 	{ name: "LightYellow", color: "rgb(255, 255, 127)", shortName: "y" },
+		 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 ],
 	},
 	{
 		id: generateDeviceId(),
 		name: "Device 4 - CMYKW",
 		// TODO: Must be uncommented when the ink selector feature will be done.
-		// inks: [
-		// 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
-		// 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
-		// 	{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
-		// 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
-		// 	{ name: "White", color: "rgb(255, 255, 255)", shortName: "W" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// 	{ name: "-", color: "", shortName: "-" },
-		// ],
+		 inks: [
+		 	{ name: "Cyan", color: "rgb(0, 255, 255)", shortName: "C" },
+		 	{ name: "Magenta", color: "rgb(255, 0, 255)", shortName: "M" },
+		 	{ name: "Yellow", color: "rgb(255, 255, 0)", shortName: "Y" },
+		 	{ name: "Black", color: "rgb(0, 0, 0)", shortName: "K" },
+		 	{ name: "White", color: "rgb(255, 255, 255)", shortName: "W" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 	{ name: "-", color: "", shortName: "-" },
+		 ],
 	},
 ];
 // #endregion
@@ -74,8 +74,8 @@ async function getAllDevices(): Promise<Device[]> {
 	return Promise.resolve(DEVICES_API);
 }
 
-async function createDevice(deviceConf: Device): Promise<Device["id"]> {
-	const isInvalid = checkDeviceValidity(deviceConf);
+async function createDevice(deviceConf: NewDevice): Promise<Device["id"]> {
+	const isInvalid = checkDeviceValidity(deviceConf as Device);
 
 	if (typeof isInvalid === "string") {
 		let message = "REQ_INVALID: ";
@@ -90,8 +90,8 @@ async function createDevice(deviceConf: Device): Promise<Device["id"]> {
 	DEVICES_API.push({
 		id,
 		name: deviceConf.name,
-		// TODO: Must be uncommented when the ink selector feature will be done.
-		// inks: deviceConf.inks,
+		
+		 inks: deviceConf.inks,
 	});
 
 	return Promise.resolve(id);
