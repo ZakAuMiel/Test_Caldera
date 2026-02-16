@@ -4,46 +4,45 @@ import { createDevice, deleteDevice, editDevice, getAllDevices } from "@src/mock
 import type { Device } from "@src/common/types";
 
 interface DevicesStoreState {
-	devicesByIds: Record<string, Device>;
+	devicesByIds: Device[];
 }
 
 export const useDevicesStore = defineStore("devices", {
 	state: (): DevicesStoreState => ({
 		// pas de null : plus simple à gérer (pas de check null à faire partout) + plus réactif (pas de problème de référence)
-		devicesByIds: {},
+		devicesByIds: [],
 	}),
 	getters: {
 		devices(): Device[] {
-			return Object.values(this.devicesByIds);
+			return this.devicesByIds;
 		},
 	},
 	actions: {
 		async refreshDevices(): Promise<void> {
 			const devices = await getAllDevices();
-
-			this.devicesByIds = devices.reduce((acc: Record<string, Device>, device: Device) => {
-				acc[device.id] = device;
-				return acc;
-			}, {});
+			this.devicesByIds = devices;
 		},
 
 		async addDevice(deviceConf: Device): Promise<void> {
 			const id = await createDevice(deviceConf);
 
-			this.devicesByIds = {
-				...this.devicesByIds,
-				[id]: deviceConf,
-			};
+			this.devicesByIds.push({
+				id,
+				...deviceConf,
+			});
 		},
 
 		async modifyDevice(deviceConf: Device): Promise<void> {
-			const current = this.devicesByIds[deviceConf.id];
-			if (!current) return;
+			const deviceIndex = this.devicesByIds.findIndex((device) => device.id === deviceConf.id);
+			
+			if (deviceIndex === -1) {
+				throw new Error("Device to modify doesn't exist.");
+			}
 
 			await editDevice(deviceConf);
 
-			this.devicesByIds[deviceConf.id] = {
-				...current,
+			this.devicesByIds[deviceIndex] = {
+				...this.devicesByIds[deviceIndex],
 				...deviceConf,
 			};
 		},
@@ -55,13 +54,8 @@ export const useDevicesStore = defineStore("devices", {
 			if (results.some((result) => result.status === "rejected")) {
 				throw new Error("Failed to delete devices.");
 			}
-
-			//  évite `delete this...` dans une boucle => plus clean + plus réactif + pas de warning TS
-			const updatedDevicesByIds = { ...this.devicesByIds };
-			for (const id of ids) {
-				delete updatedDevicesByIds[id];
-			}
-			this.devicesByIds = updatedDevicesByIds;
+			
+			this.devicesByIds = this.devicesByIds.filter((device) => !ids.includes(device.id));
 		},
 	},
 });

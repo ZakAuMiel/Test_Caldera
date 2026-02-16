@@ -37,7 +37,11 @@ const checkedDevicesIds = ref<any>([]);
 // #endregion
 
 // #region Computed
-const selectedDevice = computed<Device>(() => (selectedDeviceId.value ? devicesStore.devicesByIds[selectedDeviceId.value] : null));
+const selectedDevice = computed<Device>(() => 
+	selectedDeviceId.value
+		? devicesStore.devices.find((device) => device.id === selectedDeviceId.value) ?? null
+		: null
+	);
 // #endregion
 
 // #region Functions
