@@ -201,6 +201,14 @@ function fromInkSlots(inkSlot: Array<Ink | null>): Ink[] {
 
 // #region InkMenu
  function openInkMenu(event: MouseEvent, slotIndex: number) {
+
+	// Alt + click : on vide le slot au lieu d'ouvrir le menu
+	if (event.altKey) {
+		inkSlots.value[slotIndex] = null;
+		closeInkMenu();
+		return;
+	}
+	
 	activeInkSlotIndex.value = slotIndex;
 	menuX.value = event.clientX;
 	menuY.value = event.clientY;
@@ -257,7 +265,7 @@ function onConfirmDeviceConf(): void {
 watch(
 	() => props.device,
 	() => {
-		
+
 		// Ferme le menu si on change de device
 		closeInkMenu();
 
