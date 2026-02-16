@@ -55,7 +55,7 @@ async function onConfirmDeviceConf(deviceConf: Device): Promise<void> {
 
 	if (isCreation) {
 		try {
-			devicesStore.addDevice(deviceConf);
+			await devicesStore.addDevice(deviceConf);
 
 			isDeviceConfOpen.value = false;
 			selectedDeviceId.value = "";
@@ -66,7 +66,7 @@ async function onConfirmDeviceConf(deviceConf: Device): Promise<void> {
 		return;
 	}
 
-	devicesStore.modifyDevice();
+	 await devicesStore.modifyDevice(deviceConf);
 
 	isDeviceConfOpen.value = false;
 	selectedDeviceId.value = "";

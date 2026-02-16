@@ -100,27 +100,25 @@ async function createDevice(deviceConf: Device): Promise<Device["id"]> {
 async function editDevice(deviceConf: Device): Promise<string> {
 	let message = "REQ_INVALID: ";
 
-	if (!DEVICES_API.find((deviceApi) => deviceApi.id === deviceConf.id)) {
-		message += "The device that you are trying to edit doesn't not exist.";
+	const deviceIndex = DEVICES_API.findIndex((device) => device.id === deviceConf.id);
 
-		return Promise.reject(message);
+	if (deviceIndex === -1) {
+		return Promise.reject("Device to edit doesn't exist.");
 	}
 
 	const isInvalid = checkDeviceValidity(deviceConf);
 
 	if (typeof isInvalid === "string") {
 		message += isInvalid;
-
 		return Promise.reject(message);
 	}
 
-	DEVICES_API.reduce((acc: Device[], device: Device) => {
-		if (device.id === deviceConf.id) {
-			device = deviceConf;
-		}
+	DEVICES_API[deviceIndex] = {
+		...DEVICES_API[deviceIndex],
+		...deviceConf,
+	};
 
-		return acc;
-	}, []);
+	console.log("DEVICES_API AFTER EDIT:", DEVICES_API);
 
 	return Promise.resolve("Device has been successfully edited.");
 }

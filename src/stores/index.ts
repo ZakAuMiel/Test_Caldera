@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 
-import { createDevice, deleteDevice, getAllDevices } from "@src/mocks";
+import { createDevice, deleteDevice, editDevice, getAllDevices } from "@src/mocks";
 import type { Device } from "@src/common/types";
 
 interface DevicesStoreState {
@@ -36,7 +36,17 @@ export const useDevicesStore = defineStore("devices", {
 			};
 		},
 
-		modifyDevice() {},
+		async modifyDevice(deviceConf: Device): Promise<void> {
+			const current = this.devicesByIds[deviceConf.id];
+			if (!current) return;
+
+			await editDevice(deviceConf);
+
+			this.devicesByIds[deviceConf.id] = {
+				...current,
+				...deviceConf,
+			};
+		},
 
 		// méthode Pinia (pas arrow) => `this` = store
 		async removeDevices(ids: string[]): Promise<void> {
