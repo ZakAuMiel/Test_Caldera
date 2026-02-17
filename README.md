@@ -4,10 +4,10 @@
 
 J’ai consacré environ deux jours à la réalisation de ce test :
 
-- Dimanche : environ 17h → 00h  
-- Lundi : environ 13h → 20h  
+- Dimanche : environ 17h → 22h  
+- Lundi : environ 15h → 20h  
 
-Soit un peu plus de 12 heures au total.
+Soit un peu plus de 10 heures au total.
 
 ---
 
